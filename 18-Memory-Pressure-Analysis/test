@@ -1,1 +1,30 @@
 
+Query 1 — Identify sessions holding excessive locks
+SELECT TOP (15)
+    request_session_id AS SessionID,
+    DB_NAME(resource_database_id) AS DatabaseName,
+    resource_type,
+    request_mode,
+    request_status,
+    COUNT_BIG(*) AS LockCount
+FROM sys.dm_tran_locks
+GROUP BY
+    request_session_id,
+    resource_database_id,
+    resource_type,
+    request_mode,
+    request_status
+ORDER BY LockCount DESC;
+
+Query 2 — Identify the largest prepared execution plans
+SELECT TOP (15)
+    DB_NAME(st.dbid) AS DatabaseName,
+    cp.objtype AS PlanType,
+    cp.usecounts AS UseCount,
+    CAST(cp.size_in_bytes / 1048576.0
+        AS DECIMAL(18,2)) AS PlanSize_MB,
+    LEFT(st.text, 4000) AS SQLText
+FROM sys.dm_exec_cached_plans cp
+CROSS APPLY sys.dm_exec_sql_text(cp.plan_handle) st
+WHERE cp.objtype = 'Prepared'
+ORDER BY cp.size_in_bytes DESC;
