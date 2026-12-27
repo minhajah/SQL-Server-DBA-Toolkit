@@ -1,18 +1,37 @@
 param(
     [string]$Path = "C:\",
+    [ValidateRange(1, 1000)]
     [int]$Top = 30
 )
 
-if (-not (Test-Path -LiteralPath $Path)) {
-    Write-Error "Path does not exist: $Path"
+# Validate the supplied path
+if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
+    Write-Error "Invalid drive or directory: $Path"
     return
 }
 
-Get-ChildItem -LiteralPath $Path -Recurse -File -Force `
-    -ErrorAction SilentlyContinue |
+$ResolvedPath = (Resolve-Path -LiteralPath $Path).Path
+
+Write-Host "`n========================================" -ForegroundColor Cyan
+Write-Host " WINDOWS DISK SPACE - FILE ANALYSIS" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "Selected Path : $ResolvedPath"
+Write-Host "Top Files     : $Top"
+Write-Host "`nSearching for large files. Please wait..." -ForegroundColor Yellow
+
+$Results = Get-ChildItem -LiteralPath $ResolvedPath `
+    -Recurse -File -Force -ErrorAction SilentlyContinue |
     Sort-Object Length -Descending |
-    Select-Object -First $Top FullName,
+    Select-Object -First $Top |
+    Select-Object FullName,
         @{Name="SizeGB"; Expression={
             [math]::Round($_.Length / 1GB, 2)
-        }} |
-    Format-Table -AutoSize
+        }},
+        Extension,
+        LastWriteTime
+
+Write-Host "`nLargest $Top files:" -ForegroundColor Green
+
+$Results | Format-Table -AutoSize
+
+Write-Host "`nFile analysis completed." -ForegroundColor Cyan
