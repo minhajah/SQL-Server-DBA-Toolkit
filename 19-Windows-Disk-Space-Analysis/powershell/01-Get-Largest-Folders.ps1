@@ -1,4 +1,5 @@
-<escape>param(</escape>
+
+param(
     [string]$Path = "C:\",
     [ValidateRange(1, 1000)]
     [int]$Top = 20
@@ -19,17 +20,15 @@ Write-Host "Selected Path : $ResolvedPath"
 Write-Host "Top Folders   : $Top"
 Write-Host "`nScanning folders. Please wait..." -ForegroundColor Yellow
 
-$Results = foreach ($Folder in Get-ChildItem -LiteralPath $ResolvedPath `
-    -Directory -Force -ErrorAction SilentlyContinue) {
+$Results = foreach ($Folder in Get-ChildItem -LiteralPath $ResolvedPath -Directory -Force -ErrorAction SilentlyContinue) {
 
-    # Avoid scanning junctions and symbolic links
+    # Skip junctions and symbolic links
     if (($Folder.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
         continue
     }
 
     $Size = (
-        Get-ChildItem -LiteralPath $Folder.FullName `
-            -Recurse -File -Force -ErrorAction SilentlyContinue |
+        Get-ChildItem -LiteralPath $Folder.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
         Measure-Object -Property Length -Sum
     ).Sum
 
