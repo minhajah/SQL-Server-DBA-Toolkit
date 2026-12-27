@@ -1,12 +1,19 @@
 param(
-    [string]$Path = "C:\",
+    [Parameter(Mandatory = $true)]
+    [ValidateNotNullOrEmpty()]
+    [string]$Path,
+
+    [ValidateRange(1, 1000)]
     [int]$Top = 20
 )
 
-if (-not (Test-Path -LiteralPath $Path)) {
-    Write-Error "Path does not exist: $Path"
+if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
+    Write-Error "Invalid drive or directory: $Path"
     return
 }
+
+Write-Host "`nScanning: $Path" -ForegroundColor Cyan
+Write-Host "Calculating folder sizes. Please wait..." -ForegroundColor Yellow
 
 $Results = Get-ChildItem -LiteralPath $Path -Directory -Force `
     -ErrorAction SilentlyContinue |
@@ -28,6 +35,8 @@ $Results = Get-ChildItem -LiteralPath $Path -Directory -Force `
             SizeGB   = [math]::Round(($Size / 1GB), 2)
         }
     }
+
+Write-Host "`nLargest $Top folders:" -ForegroundColor Green
 
 $Results |
     Sort-Object SizeGB -Descending |
