@@ -1,40 +1,43 @@
-param(
-    [Parameter(Mandatory = $true)]
-    [ValidateNotNullOrEmpty()]
-    [string]$Path,
-
+<escape>param(</escape>
+    [string]$Path = "C:\",
     [ValidateRange(1, 1000)]
     [int]$Top = 20
 )
 
+# Validate the supplied path
 if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
     Write-Error "Invalid drive or directory: $Path"
     return
 }
 
-Write-Host "`nScanning: $Path" -ForegroundColor Cyan
-Write-Host "Calculating folder sizes. Please wait..." -ForegroundColor Yellow
+$ResolvedPath = (Resolve-Path -LiteralPath $Path).Path
 
-$Results = Get-ChildItem -LiteralPath $Path -Directory -Force `
-    -ErrorAction SilentlyContinue |
-    Where-Object {
-        ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0
-    } |
-    ForEach-Object {
+Write-Host "`n========================================" -ForegroundColor Cyan
+Write-Host " WINDOWS DISK SPACE - FOLDER ANALYSIS" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "Selected Path : $ResolvedPath"
+Write-Host "Top Folders   : $Top"
+Write-Host "`nScanning folders. Please wait..." -ForegroundColor Yellow
 
-        $Folder = $_
+$Results = foreach ($Folder in Get-ChildItem -LiteralPath $ResolvedPath `
+    -Directory -Force -ErrorAction SilentlyContinue) {
 
-        $Size = (
-            Get-ChildItem -LiteralPath $Folder.FullName `
-                -Recurse -File -Force -ErrorAction SilentlyContinue |
-            Measure-Object -Property Length -Sum
-        ).Sum
-
-        [PSCustomObject]@{
-            FullName = $Folder.FullName
-            SizeGB   = [math]::Round(($Size / 1GB), 2)
-        }
+    # Avoid scanning junctions and symbolic links
+    if (($Folder.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+        continue
     }
+
+    $Size = (
+        Get-ChildItem -LiteralPath $Folder.FullName `
+            -Recurse -File -Force -ErrorAction SilentlyContinue |
+        Measure-Object -Property Length -Sum
+    ).Sum
+
+    [PSCustomObject]@{
+        FullName = $Folder.FullName
+        SizeGB   = [math]::Round(($Size / 1GB), 2)
+    }
+}
 
 Write-Host "`nLargest $Top folders:" -ForegroundColor Green
 
@@ -42,3 +45,5 @@ $Results |
     Sort-Object SizeGB -Descending |
     Select-Object -First $Top |
     Format-Table -AutoSize
+
+Write-Host "`nFolder analysis completed." -ForegroundColor Cyan
