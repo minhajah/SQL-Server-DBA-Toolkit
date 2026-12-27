@@ -35,3 +35,7 @@ Write-Host "`nLargest $Top files:" -ForegroundColor Green
 $Results | Format-Table -AutoSize
 
 Write-Host "`nFile analysis completed." -ForegroundColor Cyan
+$Stopwatch.Stop()
+
+Write-Host "`nExecution Time: $($Stopwatch.Elapsed.ToString())" `
+    -ForegroundColor Yellow
