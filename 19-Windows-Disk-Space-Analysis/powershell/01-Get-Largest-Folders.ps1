@@ -46,3 +46,7 @@ $Results |
     Format-Table -AutoSize
 
 Write-Host "`nFolder analysis completed." -ForegroundColor Cyan
+$Stopwatch.Stop()
+
+Write-Host "`nExecution Time: $($Stopwatch.Elapsed.ToString())" `
+    -ForegroundColor Yellow
